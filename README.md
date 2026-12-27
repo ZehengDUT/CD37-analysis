@@ -45,7 +45,15 @@ Each script has a short input contract and writes under `results/`, which Git ex
 
 The package intentionally stops with a clear error when required data, metadata, or a resolved gene list is missing. It does not manufacture placeholder results.
 
-No random seed is set by these scripts. Cross-validation folds and neural-network fits may therefore vary between runs; exact numerical replication is not guaranteed.
+## Reconstructed five-gene ANN
+
+Run `Rscript --vanilla scripts/04_ann_validation.R` from the repository root with the processed discovery and GSE47472 matrices described above. Alternatively, pass the directory containing `aaa_expression.tsv` and `aaa_validation.tsv` as the first argument. The reconstruction used R 4.4.2, neuralnet 1.44.2 and pROC 1.18.5. Preserve row and sample order. The fixed five-gene panel is read from `config/final_core_genes.txt`. The ANN script uses seed 20261221. Upstream feature selection is separate and can vary between runs.
+
+The main analysis uses five hidden units and a logistic output. Higher expression was associated with disease for all five genes in discovery. Values strictly above the gene median in each cohort are coded as 1. The external cohort therefore contributes unlabelled distribution information. This is a cohort-level evaluation and cannot be applied to a single new sample without a reference distribution. External labels are used for sample checks and evaluation only.
+
+The script writes local outputs under `results/ann/`. The file `GSE47472_predictions.csv` lists all 22 public GEO sample IDs, observed classes (1 for AAA, 0 for donor), the five binary inputs, continuous scores and class predictions at 0.5. Scores are uncalibrated. The script checks the external scores using a second forward pass. It computes empirical ROC AUC from continuous scores, checks each case-control comparison with half credit for ties, and reports DeLong 95% confidence intervals in `metrics.tsv`. These intervals do not capture model fitting or selection uncertainty.
+
+Sensitivity analyses include 30 additional initializations (seeds 1 to 30), conditional leave-one-out validation with fold-specific thresholds, and within-sample ranks with discovery-only cutoffs. Leave-one-out validation does not repeat upstream feature selection or batch adjustment. All scores, weights and model objects remain local. The reanalysis does not reproduce the original random initialization.
 
 ## Sources and attribution
 
